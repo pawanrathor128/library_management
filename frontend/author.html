@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Author Management</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f2f2;
+      padding: 20px;
+    }
+
+    h2 {
+      margin-bottom: 10px;
+    }
+
+    form {
+      background: #fff;
+      padding: 15px;
+      margin-bottom: 20px;
+    }
+
+    input, button {
+      padding: 8px;
+      margin: 5px 0;
+      width: 100%;
+    }
+
+    table {
+      width: 100%;
+      background: #fff;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: left;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    #top {
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    a {
+      text-decoration: none;
+      padding: 0.75rem;
+      background-color: rgb(27, 27, 75);
+      color: white;
+      border-radius: 0.5rem;
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="top">
+  <h2>Add Author</h2>
+  <a href="book.html">Books</a>
+</div>
+
+<form id="authorForm">
+  <input type="text" id="name" placeholder="Name" required>
+  <input type="email" id="email" placeholder="Email" required>
+  <input type="text" id="country" placeholder="Country">
+  <button type="submit">Add Author</button>
+</form>
+
+<h2>Authors List</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Email</th>
+      <th>Country</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody id="authordata"></tbody>
+</table>
+
+<script>
+  const tableBody = document.getElementById("authordata");
+  const form = document.getElementById("authorForm");
+
+  const API_BASE = "http://localhost:3000/author";
+
+  async function loadAuthors() {
+    try {
+      const res = await fetch(API_BASE + "/getallauthors");
+      const result = await res.json();
+
+
+      const authors = Array.isArray(result) ? result : result.data;
+
+      tableBody.innerHTML = "";
+
+      if (!Array.isArray(authors)) {
+        tableBody.innerHTML =
+          "<tr><td colspan='4'>No data found</td></tr>";
+        return;
+      }
+
+      authors.forEach(author => {
+        const row = `
+          <tr>
+            <td>${author.name}</td>
+            <td>${author.email}</td>
+            <td>${author.country ?? ""}</td>
+            <td>
+              <button onclick="viewAllBooks(${author.auth_id})">View</button>
+              <button onclick="deleteAuthor(${author.auth_id})">Delete</button>
+            </td>
+          </tr>
+        `;
+        tableBody.innerHTML += row;
+      });
+
+    } catch (err) {
+      console.error(err);
+      alert("Failed to load authors");
+    }
+  }
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const name = document.getElementById("name").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const country = document.getElementById("country").value.trim();
+
+  if (!name || !email) {
+    alert("Name and email are required");
+    return;
+  }
+
+  try {
+    const res = await fetch(API_BASE + "/addauthors", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ name, email, country })
+    });
+
+    const result = await res.json();
+
+    if (!res.ok) {
+      alert(result.message || "Failed to add author");
+      return;
+    }
+
+    alert("Author added successfully");
+    form.reset();
+    loadAuthors();
+
+  } catch (err) {
+    console.error("fetch error", err);
+    alert("Network error");
+  }
+});
+
+
+
+  async function deleteAuthor(id) {
+    if (!confirm("Delete this author?")) return;
+
+    try {
+      await fetch(API_BASE + "/deleteauthors/" + id, {
+        method: "DELETE"
+      });
+
+      loadAuthors();
+    } catch (err) {
+      console.error(err);
+      alert("Delete failed");
+    }
+  }
+
+  
+  function viewAllBooks(id) {
+    window.location.href = "book.html?author=" + id;
+  }
+
+  loadAuthors();
+</script>
+
+</body>
+</html>
+
